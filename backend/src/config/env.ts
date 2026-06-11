@@ -18,6 +18,9 @@ export function parseEnv(source: NodeJS.ProcessEnv | Record<string, unknown> = p
   return result.data;
 }
 
-// Eager parse at import time for fail-fast config (skipped when NODE_ENV=test)
-export const env: Env =
-  process.env.NODE_ENV === "test" ? ({} as Env) : parseEnv();
+let cachedEnv: Env | undefined;
+
+/** Validated config, parsed once on first access (fail-fast on bad config). */
+export function getEnv(): Env {
+  return (cachedEnv ??= parseEnv());
+}
