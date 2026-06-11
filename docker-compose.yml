@@ -26,5 +26,37 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://app_user:app_password@postgres:5432/signnow
+      REDIS_URL: redis://redis:6379
+    command: sh -c "pnpm --filter backend migrate:deploy && node backend/dist/index.js"
+    working_dir: /app
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://app_user:app_password@postgres:5432/signnow
+      REDIS_URL: redis://redis:6379
+    command: node dist/worker.js
+    working_dir: /app/backend
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   pgdata:
