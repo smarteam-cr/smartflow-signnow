@@ -7,7 +7,8 @@ describe("parseEnv", () => {
     REDIS_URL: "redis://localhost:6379",
     PORT: "3000",
     NODE_ENV: "development",
-    TOKEN_ENCRYPTION_KEY: "0123456789012345678901234567890123456789012c=",
+    // 32-byte base64 test stub (not a real key)
+    TOKEN_ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
   };
 
   it("parsea env válido y coacciona PORT a número", () => {
@@ -18,6 +19,6 @@ describe("parseEnv", () => {
 
   it("lanza si falta una variable requerida", () => {
     const { DATABASE_URL, ...incomplete } = valid;
-    expect(() => parseEnv(incomplete)).toThrow();
+    expect(() => parseEnv(incomplete)).toThrow(/DATABASE_URL/);
   });
 });
