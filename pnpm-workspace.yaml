@@ -1,0 +1,4 @@
+packages:
+  - "backend"
+  - "packages/*"
+  - "hubspot-app/src/app/extensions"

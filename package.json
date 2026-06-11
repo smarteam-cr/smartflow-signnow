@@ -1,0 +1,11 @@
+{
+  "name": "signnow-hubspot-connector",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm --filter backend dev",
+    "test": "pnpm --filter backend test",
+    "build": "pnpm --filter backend build"
+  },
+  "packageManager": "pnpm@9.0.0"
+}
