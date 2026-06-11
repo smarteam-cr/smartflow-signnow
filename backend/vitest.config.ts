@@ -7,5 +7,6 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "test/**/*.test.ts"],
     pool: "forks",
     fileParallelism: false,
+    globalSetup: "./test/global-setup.ts",
   },
 });
