@@ -34,11 +34,18 @@ enum SignerStatus {
   DECLINED
 }
 
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
 model Tenant {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name      String
-  status    String   @default("active")
-  createdAt DateTime @default(now()) @map("created_at")
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
 
   connections     Connection[]
   templateConfigs TemplateConfig[]
@@ -77,6 +84,7 @@ model TemplateConfig {
   roles         TemplateRole[]
   signingJobs   SigningJob[]
 
+  @@unique([tenantId, signnowTemplateId])
   @@map("template_configs")
 }
 
@@ -89,6 +97,7 @@ model FieldMapping {
 
   templateConfig TemplateConfig @relation(fields: [templateConfigId], references: [id], onDelete: Cascade)
 
+  @@index([templateConfigId])
   @@map("field_mappings")
 }
 
@@ -102,6 +111,7 @@ model TemplateRole {
 
   templateConfig TemplateConfig @relation(fields: [templateConfigId], references: [id], onDelete: Cascade)
 
+  @@unique([templateConfigId, role])
   @@map("template_roles")
 }
 
@@ -123,6 +133,9 @@ model SigningJob {
   signers        JobSigner[]
   signedDocument SignedDocument?
 
+  @@index([tenantId, status])
+  @@index([tenantId, hubspotObjectId])
+  @@index([templateConfigId])
   @@map("signing_jobs")
 }
 
@@ -137,6 +150,7 @@ model JobSigner {
 
   job SigningJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
+  @@index([jobId])
   @@map("job_signers")
 }
 
@@ -147,6 +161,7 @@ model SignedDocument {
   hubspotFileId String?  @map("hubspot_file_id")
   sha256Hash    String?  @map("sha256_hash")
   completedAt   DateTime? @map("completed_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   job SigningJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
@@ -162,16 +177,21 @@ model WebhookEvent {
   processedAt     DateTime? @map("processed_at")
   createdAt       DateTime @default(now()) @map("created_at")
 
+  @@index([tenantId, processedAt])
   @@map("webhook_events")
 }
 
 model AuditLog {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId  String   @map("tenant_id") @db.Uuid
+  // jobId es referencia "suave" a propósito (sin FK): audit_log es append-only y
+  // debe sobrevivir aunque se borre un signing_job, preservando la traza legal.
   jobId     String?  @map("job_id") @db.Uuid
   eventType String   @map("event_type")
   payload   Json
   createdAt DateTime @default(now()) @map("created_at")
 
+  @@index([tenantId, createdAt])
+  @@index([jobId])
   @@map("audit_log")
 }
