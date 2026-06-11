@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Provider {
+  HUBSPOT
+  SIGNNOW
+}
+
+enum TemplateStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum JobStatus {
+  DRAFT
+  QUEUED
+  SENT
+  SIGNED
+  DECLINED
+  COMPLETED
+  WRITTEN_BACK
+  FAILED
+}
+
+enum SignerStatus {
+  PENDING
+  SIGNED
+  DECLINED
+}
+
+model Tenant {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  connections     Connection[]
+  templateConfigs TemplateConfig[]
+  signingJobs     SigningJob[]
+
+  @@map("tenants")
+}
+
+model Connection {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  provider          Provider
+  accessTokenEnc    String?  @map("access_token_enc")
+  refreshTokenEnc   String?  @map("refresh_token_enc")
+  expiresAt         DateTime? @map("expires_at")
+  scopes            String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider])
+  @@map("connections")
+}
+
+model TemplateConfig {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  signnowTemplateId String         @map("signnow_template_id")
+  nameCache         String?        @map("name_cache")
+  status            TemplateStatus @default(INACTIVE)
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fieldMappings FieldMapping[]
+  roles         TemplateRole[]
+  signingJobs   SigningJob[]
+
+  @@map("template_configs")
+}
+
+model FieldMapping {
+  id               String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String @map("tenant_id") @db.Uuid
+  templateConfigId String @map("template_config_id") @db.Uuid
+  signnowField     String @map("signnow_field")
+  source           Json
+
+  templateConfig TemplateConfig @relation(fields: [templateConfigId], references: [id], onDelete: Cascade)
+
+  @@map("field_mappings")
+}
+
+model TemplateRole {
+  id               String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String @map("tenant_id") @db.Uuid
+  templateConfigId String @map("template_config_id") @db.Uuid
+  role             String
+  signingOrder     Int    @map("signing_order")
+  signerSource     Json   @map("signer_source")
+
+  templateConfig TemplateConfig @relation(fields: [templateConfigId], references: [id], onDelete: Cascade)
+
+  @@map("template_roles")
+}
+
+model SigningJob {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  templateConfigId  String    @map("template_config_id") @db.Uuid
+  hubspotObjectType String    @map("hubspot_object_type")
+  hubspotObjectId   String    @map("hubspot_object_id")
+  status            JobStatus @default(DRAFT)
+  signnowDocumentId String?   @map("signnow_document_id")
+  idempotencyKey    String    @unique @map("idempotency_key")
+  createdBy         String?   @map("created_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  templateConfig TemplateConfig  @relation(fields: [templateConfigId], references: [id])
+  signers        JobSigner[]
+  signedDocument SignedDocument?
+
+  @@map("signing_jobs")
+}
+
+model JobSigner {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String       @map("tenant_id") @db.Uuid
+  jobId        String       @map("job_id") @db.Uuid
+  role         String
+  email        String
+  signingOrder Int          @map("signing_order")
+  status       SignerStatus @default(PENDING)
+
+  job SigningJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("job_signers")
+}
+
+model SignedDocument {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  jobId         String   @unique @map("job_id") @db.Uuid
+  hubspotFileId String?  @map("hubspot_file_id")
+  sha256Hash    String?  @map("sha256_hash")
+  completedAt   DateTime? @map("completed_at")
+
+  job SigningJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("signed_documents")
+}
+
+model WebhookEvent {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String?  @map("tenant_id") @db.Uuid
+  provider        Provider
+  externalEventId String   @unique @map("external_event_id")
+  payload         Json
+  processedAt     DateTime? @map("processed_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("webhook_events")
+}
+
+model AuditLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  jobId     String?  @map("job_id") @db.Uuid
+  eventType String   @map("event_type")
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_log")
+}
