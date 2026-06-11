@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnp.*
+.pnpm-store/
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# HubSpot CLI local config (puede contener tokens / personalAccessKey)
+hubspot.config.yml
+.hs-cache/
+
+# Build output
+dist/
+build/
+out/
+*.tsbuildinfo
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Claude local tooling (rutas específicas de máquina; reinstalable vía plugin)
+.claude/
