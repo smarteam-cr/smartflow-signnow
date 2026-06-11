@@ -1,5 +1,5 @@
 -- Rol de aplicación: NO superusuario => sujeto a RLS
-CREATE ROLE app_user LOGIN PASSWORD 'app_password';
+CREATE ROLE app_user LOGIN PASSWORD 'app_password' CREATEDB;
 
 -- La DB 'signnow' ya fue creada por POSTGRES_DB; transferir propiedad
 ALTER DATABASE signnow OWNER TO app_user;
