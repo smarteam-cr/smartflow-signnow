@@ -1,4 +1,4 @@
-import type IORedis from "ioredis";
+import type { Redis as IORedis } from "ioredis";
 import { Provider } from "@prisma/client";
 import { getConnection, saveConnection } from "../connections/connections-repo.js";
 import { withRefreshLock } from "../connections/refresh-lock.js";
