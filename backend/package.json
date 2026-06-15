@@ -14,7 +14,8 @@
     "migrate:test": "dotenv -e ../.env.test -- prisma migrate deploy",
     "studio": "prisma studio",
     "test": "dotenv -e ../.env.test -- vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.test.json"
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "verify": "dotenv -e ../.env -- tsx src/scripts/verify.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",
