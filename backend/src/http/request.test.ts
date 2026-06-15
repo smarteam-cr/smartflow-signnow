@@ -54,4 +54,11 @@ describe("requestWithRetry", () => {
     ).rejects.toThrow("ECONNRESET");
     expect(fetchImpl).toHaveBeenCalledTimes(2); // intento inicial + 1 reintento
   });
+
+  it("pasa un AbortSignal al fetch cuando se configura timeoutMs", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(resp(200, "ok"));
+    await requestWithRetry("https://x.test/a", {}, { fetchImpl, sleep: noSleep, timeoutMs: 50 });
+    const init = fetchImpl.mock.calls[0][1] as RequestInit;
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
 });

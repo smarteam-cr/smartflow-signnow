@@ -71,4 +71,15 @@ describe("signnowRefreshGrant", () => {
     expect(body).toContain("refresh_token=old-ref");
     expect(result.accessToken).toBe("acc-123");
   });
+
+  it("no reintenta ante 5xx (el refresh token es de un solo uso)", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResp({ error: "server" }, 503));
+    await expect(
+      signnowRefreshGrant(
+        { baseUrl: "https://api-eval.signnow.com", basicAuth: "B", refreshToken: "r" },
+        { fetchImpl, sleep: noSleep }
+      )
+    ).rejects.toThrow(/SignNow.*503/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1); // retries:0 → un solo intento
+  });
 });

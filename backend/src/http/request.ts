@@ -7,12 +7,31 @@ export interface RetryOptions {
   fetchImpl?: typeof fetch;
   /** Función de espera (inyectable para tests). Default: setTimeout. */
   sleep?: (ms: number) => Promise<void>;
+  /** Timeout por intento en ms vía AbortController. Default: sin timeout. */
+  timeoutMs?: number;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function isRetryableStatus(status: number): boolean {
   return status === 429 || status >= 500;
+}
+
+async function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs?: number
+): Promise<Response> {
+  if (!timeoutMs) return fetchImpl(url, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (typeof timer.unref === "function") timer.unref();
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -29,11 +48,12 @@ export async function requestWithRetry(
   const baseDelayMs = opts.baseDelayMs ?? 200;
   const fetchImpl = opts.fetchImpl ?? fetch;
   const sleep = opts.sleep ?? defaultSleep;
+  const timeoutMs = opts.timeoutMs;
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetchImpl(url, init);
+      const res = await fetchWithTimeout(fetchImpl, url, init, timeoutMs);
       if (!isRetryableStatus(res.status) || attempt === retries) {
         return res;
       }

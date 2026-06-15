@@ -80,6 +80,9 @@ export function signnowRefreshGrant(
   params: { baseUrl: string; basicAuth: string; refreshToken: string },
   retry?: RetryOptions
 ): Promise<SignNowOAuthResult> {
+  // El refresh token es de un solo uso: NO reintentar (un reintento tras enviar
+  // bytes podría consumirlo y perder la respuesta) y acotar con timeout para no
+  // exceder el TTL del lock de refresh (15s). El caller puede sobreescribir.
   return postToken(
     params.baseUrl,
     params.basicAuth,
@@ -88,6 +91,6 @@ export function signnowRefreshGrant(
       refresh_token: params.refreshToken,
       scope: "*",
     },
-    retry
+    { retries: 0, timeoutMs: 10_000, ...retry }
   );
 }
